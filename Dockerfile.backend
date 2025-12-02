@@ -1,0 +1,27 @@
+# Use Node.js 18 LTS as base image
+FROM node:18-alpine
+
+# Set working directory in container
+WORKDIR /app
+
+# Copy package files
+COPY solarflare-backend/package*.json ./
+
+# Install dependencies
+RUN npm ci --only=production
+
+# Copy application code
+COPY solarflare-backend/ .
+
+# Expose port that the app runs on
+EXPOSE 4000
+
+# Set environment variables for database connection
+ENV DB_HOST=mysql
+ENV DB_USER=solaruser
+ENV DB_PASSWORD=solarpass
+ENV DB_NAME=solarflare
+ENV DB_PORT=3306
+
+# Start the application
+CMD ["npm", "start"]

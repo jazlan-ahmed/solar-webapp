@@ -1,0 +1,63 @@
+version: '3.8'
+
+services:
+  # MySQL Database
+  mysql:
+    image: mysql:8.0
+    container_name: solarflare_mysql_final
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: solarflare
+      MYSQL_USER: solaruser
+      MYSQL_PASSWORD: solarpass
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./solarflare-backend/schema.sql:/docker-entrypoint-initdb.d/schema.sql
+    networks:
+      - solarflare_network
+
+  # Backend API Server
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: solarflare_backend_final
+    restart: unless-stopped
+    ports:
+      - "4003:4000"
+    environment:
+      DB_HOST: mysql
+      DB_USER: solaruser
+      DB_PASSWORD: solarpass
+      DB_NAME: solarflare
+      DB_PORT: 3306
+      JWT_SECRET: ${JWT_SECRET:-fc7872f55e149a1780a68b6ce5e91ccd16ec5ed6626c00bb36007b84bc130a163ce172a294b229bb903ceadfde809575bd5d4f7e27f44751eb29925e724ad5e1705cb52e70f5cb5ce86e1d2fc281fc2be921a2ae59caea5c6011c6cab8945018b47db1df94726f4c9fdfb2ce3f4e0363497a258b4040538a61e67e00b3624de}
+      PORT: 4000
+    depends_on:
+      - mysql
+    networks:
+    - solarflare_network
+
+  # Nginx Reverse Proxy - serves frontend and proxies API requests
+  nginx:
+    build:
+      context: .
+      dockerfile: Dockerfile.nginx
+    container_name: solarflare_nginx_final
+    restart: unless-stopped
+    ports:
+      - "8083:80"
+    depends_on:
+      - backend
+    networks:
+      - solarflare_network
+
+networks:
+  solarflare_network:
+    driver: bridge
+
+volumes:
+  mysql_data:
